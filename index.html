@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistics for AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f8fa;
+        }
+        .content-area {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .content-area.open {
+            max-height: 10000px; /* Increased for potentially long content */
+        }
+        .rotate-180 {
+            transform: rotate(180deg);
+        }
+        .transition-all {
+            transition: all 0.3s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .hidden-by-search, .hidden {
+            display: none !important;
+        }
+        pre {
+            background-color: #1e293b; /* Dark blue-gray */
+            color: #e2e8f0; /* Light gray */
+            padding: 1rem;
+            padding-top: 2.5rem; /* Add padding to top to make space for button */
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            font-family: 'Courier New', Courier, monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        th {
+            background-color: #f9fafb;
+        }
+        .formula {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 1.1rem;
+            background-color: #eef2ff;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            margin: 0.5rem 0;
+            display: inline-block;
+        }
+        .ai-example {
+            margin-top: 0.75rem;
+            padding: 0.75rem;
+            background-color: #f0fdf4; /* Light green */
+            border-left: 4px solid #22c55e; /* Green */
+            font-size: 0.9rem;
+        }
+        .number-example {
+            margin-top: 0.75rem;
+            padding: 0.75rem;
+            background-color: #fefce8; /* Light yellow */
+            border-left: 4px solid #eab308; /* Yellow */
+            font-size: 0.9rem;
+        }
+        .python-collapsible {
+            margin-top: 1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .python-header {
+            background-color: #f8fafc;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+            color: #334155;
+        }
+        .python-header:hover {
+            background-color: #f1f5f9;
+        }
+        /* Overlay Styles */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #whiteboard-canvas {
+            touch-action: none; /* Prevents scrolling on canvas touch */
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-5xl font-bold text-gray-900">Statistics for AI</h1>
+            <p class="mt-3 text-xl text-gray-500">Core statistical concepts for understanding and building AI models.</p>
+        </header>
+
+        <div class="mb-10 sticky top-4 z-20">
+            <input type="search" id="search-bar" placeholder="Search for any stats term..." class="w-full p-4 text-lg border border-gray-300 rounded-full shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+        </div>
+
+        <main id="nomenclature-container" class="space-y-12">
+            <!-- Quiz Section -->
+            <section id="quiz-section-container">
+                 <div class="card bg-white p-5 rounded-xl border border-gray-200 shadow-sm transition-all">
+                    <div class="collapsible-header flex justify-between items-start cursor-pointer">
+                        <div class="flex items-start space-x-4">
+                            <div class="text-3xl flex-shrink-0 w-8 text-center">🧐</div>
+                            <div class="flex-grow">
+                                <h3 class="font-bold text-lg text-gray-900">Test Your Knowledge</h3>
+                                <p class="text-gray-500 text-sm">Take a quiz to see how much you've learned.</p>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-gray-400 transition-transform flex-shrink-0 ml-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="content-area pt-4 border-t border-gray-200 mt-4">
+                        <div id="quiz-setup">
+                            <label for="question-count" class="block mb-2 font-semibold">How many questions would you like?</label>
+                            <select id="question-count" class="p-2 border rounded-md">
+                                <option value="5">5</option>
+                                <option value="10">10</option>
+                                <option value="15">15</option>
+                                <option value="20">All 20</option>
+                            </select>
+                            <button id="start-quiz-btn" class="ml-4 bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition-colors">Start Quiz</button>
+                        </div>
+                        <div id="quiz-questions" class="hidden space-y-6"></div>
+                        <div id="quiz-results" class="hidden"></div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Dynamic Content Sections will be injected here -->
+        </main>
+    </div>
+    
+    <!-- Quiz Review Overlay -->
+    <div id="quiz-overlay" class="overlay hidden">
+        <div class="bg-white rounded-lg shadow-2xl w-11/12 md:w-3/4 lg:w-1/2 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b flex justify-between items-center sticky top-0 bg-white z-10">
+                <h2 class="text-2xl font-bold">Quiz Review</h2>
+                <button class="close-overlay-btn text-gray-500 hover:text-gray-800 text-3xl">&times;</button>
+            </div>
+            <div id="review-content" class="p-6 space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Whiteboard Overlay -->
+    <div id="whiteboard-overlay" class="overlay hidden">
+        <div class="bg-white rounded-lg shadow-2xl w-11/12 h-[90vh] flex flex-col">
+            <div class="p-4 border-b flex justify-between items-center flex-shrink-0">
+                <h2 id="whiteboard-title" class="text-2xl font-bold">Whiteboard</h2>
+                <button class="close-overlay-btn text-gray-500 hover:text-gray-800 text-3xl">&times;</button>
+            </div>
+            <div class="flex-grow flex flex-col md:flex-row min-h-0">
+                <div id="whiteboard-content-panel" class="w-full md:w-1/3 p-4 overflow-y-auto border-r"></div>
+                <div class="w-full md:w-2/3 p-2 flex flex-col">
+                    <div class="flex items-center space-x-2 mb-2 flex-shrink-0 flex-wrap">
+                        <label for="colorPicker" class="ml-2">Color:</label>
+                        <input type="color" id="colorPicker" value="#000000">
+                        <label for="brushSize" class="ml-2">Size:</label>
+                        <input type="range" id="brushSize" min="1" max="20" value="3" class="w-24">
+                        <button id="clearCanvas" class="bg-red-500 text-white px-3 py-1 rounded-md text-sm">Clear</button>
+                    </div>
+                    <div class="flex-grow border rounded-md bg-gray-50">
+                        <canvas id="whiteboard-canvas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Data Definitions ---
+        const quizQuestions = [
+            { question: "If you calculate the average height of all students in a specific university, what does this entire group of students represent?", options: ["A Sample", "A Population", "A Variable", "A Parameter"], answer: "A Population" },
+            { question: "Which measure of central tendency is most affected by extreme outliers?", options: ["Median", "Mode", "Mean", "Range"], answer: "Mean" },
+            { question: "What does a standard deviation of 0 indicate?", options: ["The data is skewed", "All data points are the same as the mean", "The mean is 0", "There are no outliers"], answer: "All data points are the same as the mean" },
+            { question: "The 50th percentile of a dataset is always equal to which other measure?", options: ["The Mean", "The Mode", "The Interquartile Range (IQR)", "The Median"], answer: "The Median" },
+            { question: "What is the primary purpose of a box plot?", options: ["To show the relationship between two variables", "To visualize the five-number summary of a dataset", "To display frequencies of categorical data", "To test a hypothesis"], answer: "To visualize the five-number summary of a dataset" },
+            { question: "In hypothesis testing, what is a p-value?", options: ["The probability that the null hypothesis is true", "The probability of observing the data, or something more extreme, if the null hypothesis is true", "The significance level of the test", "The power of the test"], answer: "The probability of observing the data, or something more extreme, if the null hypothesis is true" },
+            { question: "If the correlation coefficient (r) between two variables is -0.9, what does this imply?", options: ["A strong positive linear relationship", "A weak negative linear relationship", "A strong negative linear relationship", "No linear relationship"], answer: "A strong negative linear relationship" },
+            { question: "Which chart is best suited for visualizing the distribution of a single continuous variable?", options: ["Bar Chart", "Scatter Plot", "Pie Chart", "Histogram"], answer: "Histogram" },
+            { question: "The statement 'Correlation does not imply causation' means:", options: ["Two correlated variables can never have a causal link", "A relationship between two variables does not mean one causes the other", "Causation is impossible to prove", "Correlation is a stronger indicator than causation"], answer: "A relationship between two variables does not mean one causes the other" },
+            { question: "What is the Interquartile Range (IQR)?", options: ["The range of the entire dataset", "The range of the middle 50% of the data (Q3 - Q1)", "The average of the dataset", "The difference between the maximum value and the mean"], answer: "The range of the middle 50% of the data (Q3 - Q1)" },
+            { question: "What does the Central Limit Theorem state?", options: ["All datasets will eventually follow a normal distribution", "The sampling distribution of the sample mean will be approximately normal for large sample sizes", "The mean of a sample is always equal to the population mean", "Larger samples have less variance"], answer: "The sampling distribution of the sample mean will be approximately normal for large sample sizes" },
+            { question: "If we fail to reject the null hypothesis, what can we conclude?", options: ["The null hypothesis is definitely true", "The alternative hypothesis is true", "There is not enough evidence to support the alternative hypothesis", "The test was invalid"], answer: "There is not enough evidence to support the alternative hypothesis" },
+            { question: "What is variance?", options: ["The square root of the standard deviation", "The average of the absolute differences from the mean", "The average of the squared differences from the mean", "The most frequent value in the dataset"], answer: "The average of the squared differences from the mean" },
+            { question: "A scatter plot is used to visualize the relationship between:", options: ["Two categorical variables", "One categorical and one numerical variable", "Two numerical variables", "A sample and a population"], answer: "Two numerical variables" },
+            { question: "What is a Type I error in hypothesis testing?", options: ["Failing to reject a false null hypothesis", "Rejecting a true null hypothesis", "Calculating the p-value incorrectly", "Using the wrong statistical test"], answer: "Rejecting a true null hypothesis" },
+            { question: "Which of the following is an example of discrete data?", options: ["The height of a person", "The temperature of a room", "The number of cars in a parking lot", "The weight of a package"], answer: "The number of cars in a parking lot" },
+            { question: "The normal distribution is characterized by being:", options: ["Skewed to the right", "Bimodal", "Symmetric and bell-shaped", "Uniformly distributed"], answer: "Symmetric and bell-shaped" },
+            { question: "What does a confidence interval represent?", options: ["The range in which the sample mean is guaranteed to fall", "A range of plausible values for an unknown population parameter", "The probability that the null hypothesis is false", "The range of the p-value"], answer: "A range of plausible values for an unknown population parameter" },
+            { question: "In Bayesian statistics, what does the 'prior' represent?", options: ["The evidence from the data", "The final conclusion", "Our belief about a parameter before seeing the data", "The likelihood of the data"], answer: "Our belief about a parameter before seeing the data" },
+            { question: "What is the primary goal of simple linear regression?", options: ["To classify data into categories", "To model the linear relationship between a dependent and an independent variable", "To find the correlation between two variables", "To test for a difference in means between two groups"], answer: "To model the linear relationship between a dependent and an independent variable" }
+        ];
+
+        const statsNomenclatureData = [
+            {
+                title: "📊 Section 1: Foundations of Statistics",
+                description: "The fundamental concepts that form the basis of all statistical analysis.",
+                items: [
+                    { 
+                        icon: "🌍", 
+                        title: "Population vs. Sample", 
+                        description: "Understanding the group you want to study versus the group you actually study.", 
+                        tags: ["Core Concept", "Data Collection"], 
+                        content: `
+                            <b>Population:</b> The entire group of individuals, items, or data that you are interested in studying. It's the 'whole'.<br>
+                            <em>Example: All potential users of your app worldwide.</em><br><br>
+                            <b>Sample:</b> A subset of the population that is selected for analysis. It should be representative of the population to allow for generalization.<br>
+                            <em>Example: The 10,000 users you used to train your recommendation model.</em><br>
+                            <div class="ai-example">
+                                <b>AI Application:</b> We train a machine learning model on a <b>sample</b> of data (the training set) and hope it generalizes well to the entire <b>population</b> of future, unseen data. If the sample is not representative (sampling bias), the model will perform poorly in the real world.
+                            </div>
+                        `
+                    },
+                    { 
+                        icon: "🎲", 
+                        title: "Probability Basics", 
+                        description: "The mathematical foundation for quantifying uncertainty.", 
+                        tags: ["Probability", "Theory"], 
+                        content: `
+                            <b>Probability:</b> A number between 0 and 1 that represents the likelihood of an event occurring.<br>
+                            • P(A) = 0 means event A is impossible.<br>
+                            • P(A) = 1 means event A is certain.<br><br>
+                            <b>Conditional Probability:</b> The probability of an event occurring, given that another event has already occurred. Denoted as P(A|B), read as "the probability of A given B".<br>
+                            <div class="formula">P(A|B) = P(A and B) / P(B)</div>
+                            <div class="ai-example">
+                                <b>AI Application:</b> A spam filter calculates the probability that an email is spam <em>given</em> that it contains the words "free money". This is a classic use of conditional probability. Language models also use it to predict the probability of the next word, given the sequence of previous words.
+                            </div>
+                        `
+                    }
+                ]
+            },
+            {
+                title: "📝 Section 2: Descriptive Statistics: Summarizing Data",
+                description: "Methods for summarizing and organizing data to understand its main features.",
+                items: [
+                    { 
+                        icon: "🎯", 
+                        title: "Measures of Central Tendency", 
+                        description: "A single value that attempts to describe the center of a dataset.", 
+                        tags: ["Descriptive", "Summary"],
+                        subItems: [
+                            { title: "Mean (Average)", content: "The sum of all values divided by the number of values. Highly sensitive to outliers.<br><div class='formula'>μ = Σx / n</div><div class='number-example'><b>Example:</b> For the dataset [2, 4, 9], the mean is (2 + 4 + 9) / 3 = 5.</div><div class='ai-example'><b>AI Application:</b> In feature engineering, you might fill missing 'age' values in your dataset with the <b>mean</b> age of all other users.</div>", pythonCode: "import pandas as pd\n\ndata = pd.Series([2, 4, 9, 100]) # Note the outlier\nprint(f\"Mean: {data.mean()}\") # Mean is heavily affected by 100" },
+                            { title: "Median", content: "The middle value in a sorted dataset. Robust to outliers.<div class='number-example'><b>Example:</b> For the sorted dataset [2, 4, 9], the median is 4. For [2, 4, 9, 11], it's (4 + 9) / 2 = 6.5.</div><div class='ai-example'><b>AI Application:</b> When imputing missing values for 'income', using the <b>median</b> is often better than the mean because it won't be skewed by a few multi-billionaire outliers in the data.</div>", pythonCode: "import pandas as pd\n\ndata = pd.Series([2, 4, 9, 100]) # Note the outlier\nprint(f\"Median: {data.median()}\") # Median is not affected by 100" },
+                            { title: "Mode", content: "The value that appears most frequently in a dataset.<div class='number-example'><b>Example:</b> For the dataset [2, 4, 4, 9, 9, 9], the mode is 9.</div><div class='ai-example'><b>AI Application:</b> To fill in missing data for a categorical feature like 'user_country', you might use the <b>mode</b> (the most common country in your dataset).</div>", pythonCode: "import pandas as pd\n\ndata = pd.Series(['USA', 'Canada', 'USA', 'Mexico', 'USA'])\nprint(f\"Mode: {data.mode()[0]}\")" }
+                        ]
+                    },
+                    { 
+                        icon: "↔️", 
+                        title: "Measures of Dispersion (Variability)", 
+                        description: "Metrics that describe the spread or variability of data points.", 
+                        tags: ["Descriptive", "Spread"],
+                        subItems: [
+                            { title: "Variance (σ²)", content: "The average of the squared differences from the Mean. It measures how far a set of numbers is spread out.<br><div class='formula'>σ² = Σ(x - μ)² / n</div><div class='number-example'><b>Example:</b> For [2, 4, 9], the mean is 5. The variance is ((2-5)² + (4-5)² + (9-5)²) / 3 = (9 + 1 + 16) / 3 = 8.67.</div><div class='ai-example'><b>AI Application:</b> In finance, the variance of a stock's returns is a key measure of its volatility and risk. A high-variance feature in a dataset might require normalization before being used in some ML models.</div>", pythonCode: "import pandas as pd\n\ndata = pd.Series([2, 4, 9])\nprint(f\"Variance: {data.var()}\")" },
+                            { title: "Standard Deviation (σ)", content: "The square root of the variance. It is expressed in the same units as the data, making it more interpretable.<div class='number-example'><b>Example:</b> For the dataset above, the standard deviation is √8.67 ≈ 2.94.</div><div class='ai-example'><b>AI Application:</b> Feature scaling techniques like 'StandardScaler' in scikit-learn use the <b>standard deviation</b> to transform features so they have a mean of 0 and a standard deviation of 1. This helps many algorithms perform better.</div>", pythonCode: "import pandas as pd\n\ndata = pd.Series([2, 4, 9])\nprint(f\"Standard Deviation: {data.std()}\")" }
+                        ]
+                    },
+                    { 
+                        icon: "📊", 
+                        title: "Measures of Position", 
+                        description: "Metrics that describe the position of a value in relation to other values in a dataset.", 
+                        tags: ["Descriptive", "Position"],
+                        subItems: [
+                            { title: "Percentiles", content: "A measure indicating the value below which a given percentage of observations falls.<div class='number-example'><b>Example:</b> In a dataset of 100 test scores, the 90th percentile is the score higher than 90% of the other scores.</div><div class='ai-example'><b>AI Application:</b> For anomaly detection, you might flag any financial transaction that is above the 99.9th <b>percentile</b> of transaction amounts as potentially fraudulent.</div>", pythonCode: "import pandas as pd\n\ndata = pd.Series([1, 3, 4, 6, 8, 12, 15, 20])\nprint(f\"90th Percentile: {data.quantile(0.9)}\")" },
+                            { title: "Quartiles", content: "Values that divide the data into four equal parts: Q1 (25th percentile), Q2 (50th percentile/Median), and Q3 (75th percentile).<div class='number-example'><b>Example:</b> For the sorted dataset [1, 3, 4, 6, 8, 12, 15, 20], Q1 is (3+4)/2=3.5, Q2 is (6+8)/2=7, and Q3 is (12+15)/2=13.5.</div><div class='ai-example'><b>AI Application:</b> Analyzing the quartiles of user engagement scores (e.g., time spent on app) can help you segment users into casual users (bottom 25%), typical users, and power users (top 25%).</div>", pythonCode: "import pandas as pd\n\ndata = pd.Series([1, 3, 4, 6, 8, 12, 15, 20])\nprint(f\"Q1 (25th): {data.quantile(0.25)}\")\nprint(f\"Q3 (75th): {data.quantile(0.75)}\")" },
+                            { title: "Interquartile Range (IQR)", content: "The range of the middle 50% of the data (IQR = Q3 - Q1). It is robust to outliers.<div class='number-example'><b>Example:</b> Using the dataset above, the IQR is 13.5 - 3.5 = 10.</div><div class='ai-example'><b>AI Application:</b> A common method for outlier detection is to classify any data point that is more than 1.5 * <b>IQR</b> below Q1 or above Q3 as an outlier. This is useful for cleaning sensor data before training a predictive maintenance model.</div>", pythonCode: "import pandas as pd\n\ndata = pd.Series([1, 3, 4, 6, 8, 12, 15, 20])\nQ1 = data.quantile(0.25)\nQ3 = data.quantile(0.75)\nIQR = Q3 - Q1\nprint(f\"IQR: {IQR}\")" }
+                        ]
+                    }
+                ]
+            },
+            {
+                title: "🔔 Section 3: Understanding Data Distributions",
+                description: "Learning about the common shapes and patterns that data can form.",
+                items: [
+                     { 
+                        icon: "🌊", 
+                        title: "What is a Distribution?", 
+                        description: "A fundamental concept for understanding the structure of your data.", 
+                        tags: ["Core Concept", "Probability"],
+                        content: `
+                            In statistics, a <b>distribution</b> shows the possible values a variable can take and how frequently each value occurs. Think of it as a summary of your data's shape.<br><br>
+                            Imagine you roll a single six-sided die 100 times and record the results. If you plot how many times you rolled a 1, a 2, a 3, and so on, you would be creating a distribution. For a fair die, you'd expect to see a relatively flat (or <b>uniform</b>) distribution. If you were to measure the heights of 1,000 adult males, you'd likely see a bell-shaped (or <b>normal</b>) distribution, where most men are of average height and fewer are very short or very tall.
+                            <div class="ai-example">
+                                <b>AI Application:</b> Understanding the distribution of your features is a critical first step in Exploratory Data Analysis (EDA). It can tell you if your data is skewed, if there are outliers, or if it follows a pattern that certain machine learning algorithms expect.
+                            </div>
+                        `
+                    },
+                     { 
+                        icon: "📈", 
+                        title: "Common Probability Distributions", 
+                        description: "Mathematical functions that describe the likelihood of different possible outcomes.", 
+                        tags: ["Probability", "Modeling"],
+                        subItems: [
+                            { title: "Normal Distribution (Gaussian)", content: "The classic 'bell curve'. It's symmetric around the mean. Many natural phenomena (like height, blood pressure, measurement errors) follow this distribution. It is defined by its mean (μ) and standard deviation (σ).<br><br><b>The Empirical Rule (68-95-99.7):</b> For a normal distribution, approximately 68% of the data falls within 1 standard deviation of the mean, 95% within 2 standard deviations, and 99.7% within 3 standard deviations.<div class='my-4 p-4 bg-gray-100 rounded-lg text-center'><img src='https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Normal_Distribution_PDF.svg/600px-Normal_Distribution_PDF.svg.png' alt='The bell curve of a normal distribution.' class='mx-auto w-full max-w-sm rounded-md' onerror=\"this.onerror=null;this.src='https://placehold.co/600x400/e2e8f0/334155?text=Image+Not+Found';\"></div><div class='ai-example'><b>AI Application:</b> A key assumption in Linear Regression is that the errors (residuals) of the model are normally distributed.</div>", pythonCode: "import numpy as np\n\n# Generate 1000 data points from a normal distribution\n# with mean=0 and standard deviation=1\nnormal_data = np.random.normal(loc=0, scale=1, size=1000)\nprint(normal_data[:5]) # Print first 5 samples" },
+                            { title: "Binomial Distribution", content: "Describes the number of successes in a fixed number of independent trials, where each trial has only two possible outcomes (like heads/tails or success/failure). It is defined by `n` (the number of trials) and `p` (the probability of success on a single trial).<div class='my-4 p-4 bg-gray-100 rounded-lg text-center'><img src='https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Binomial_distribution_pmf.svg/600px-Binomial_distribution_pmf.svg.png' alt='A bar chart showing a binomial distribution.' class='mx-auto w-full max-w-lg rounded-md' onerror=\"this.onerror=null;this.src='https://placehold.co/600x400/e2e8f0/334155?text=Image+Not+Found';\"></div><div class='ai-example'><b>AI Application:</b> This can model the number of users who will click on an ad (`success`) in a batch of 100 impressions (`n` trials), or the number of defective items in a batch from a production line.</div>", pythonCode: "import numpy as np\n\n# Simulate 1000 experiments of flipping a coin 10 times (n=10)\n# where the probability of heads (p) is 0.5\nbinomial_data = np.random.binomial(n=10, p=0.5, size=1000)\nprint(binomial_data[:5]) # e.g., [5, 6, 4, 5, 3] heads out of 10" },
+                            { title: "Uniform Distribution", content: "All outcomes in a range are equally likely.<div class='my-4 p-4 bg-gray-100 rounded-lg text-center'><img src='https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Uniform_Distribution_PDF_SVG.svg/1280px-Uniform_Distribution_PDF_SVG.svg.png' alt='A flat line representing a uniform distribution.' class='mx-auto w-full max-w-sm rounded-md' onerror=\"this.onerror=null;this.src='https://placehold.co/600x400/e2e8f0/334155?text=Image+Not+Found';\"></div><div class='ai-example'><b>AI Application:</b> When initializing the weights of a neural network, it's common practice to draw the initial values from a uniform distribution (e.g., between -0.1 and 0.1).</div>", pythonCode: "import numpy as np\n\n# Generate 1000 data points from a uniform distribution\n# between a low value of 1 and a high value of 10\nuniform_data = np.random.uniform(low=1, high=10, size=1000)\nprint(uniform_data[:5])" }
+                        ]
+                    }
+                ]
+            },
+            {
+                title: "🎨 Section 4: Visualizing Data & Distributions",
+                description: "Using plots and charts to explore and understand data distributions and relationships.",
+                items: [
+                    { 
+                        icon: "📦", 
+                        title: "Box Plots (Box-and-Whisker Plot)", 
+                        description: "A standardized way of displaying the distribution of data based on a five-number summary.", 
+                        tags: ["Visualization", "Summary"],
+                        content: `
+                            A box plot provides a graphical summary of a dataset's distribution using the measures of position you just learned about. It's excellent for comparing distributions across different groups.<br><br>
+                            <div class="my-4 p-4 bg-gray-100 rounded-lg text-center">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Boxplot_vs_PDF.svg/1280px-Boxplot_vs_PDF.svg.png" 
+                                     alt="An annotated diagram of a box plot showing the median, quartiles, whiskers, and outliers." 
+                                     class="mx-auto w-full max-w-lg rounded-md shadow-md"
+                                     onerror="this.onerror=null;this.src='https://placehold.co/600x400/e2e8f0/334155?text=Image+Not+Found';">
+                                <p class="text-sm text-gray-600 mt-2">Anatomy of a Box Plot. Source: Wikimedia Commons</p>
+                            </div>
+                            <b>The five-number summary consists of:</b><br>
+                            1.  <b>Minimum:</b> The smallest value in the dataset (excluding outliers).<br>
+                            2.  <b>First Quartile (Q1):</b> The 25th percentile.<br>
+                            3.  <b>Median (Q2):</b> The middle value of the dataset.<br>
+                            4.  <b>Third Quartile (Q3):</b> The 75th percentile.<br>
+                            5.  <b>Maximum:</b> The largest value in the dataset (excluding outliers).<br><br>
+                            The 'box' represents the IQR (from Q1 to Q3). The 'whiskers' extend from the box to the minimum and maximum values. Outliers are often plotted as individual points beyond the whiskers.
+                            <div class="ai-example">
+                                <b>AI Application:</b> You can use side-by-side box plots to compare the distribution of prediction errors from two different regression models (e.g., Model A vs. Model B) to see which one has a smaller, more consistent error range.
+                            </div>
+                        `
+                    },
+                    { 
+                        icon: "🔗", 
+                        title: "Correlation & Scatter Plots", 
+                        description: "A statistical measure that expresses the extent to which two variables are linearly related.", 
+                        tags: ["Relationship", "Bivariate", "Visualization"],
+                        content: `
+                            <b>Correlation Coefficient (r):</b> A value between -1 and +1 that measures the strength and direction of a linear relationship. This is best visualized with a scatter plot.<br>
+                            • <b>r = +1:</b> Perfect positive linear relationship.<br>
+                            • <b>r = -1:</b> Perfect negative linear relationship.<br>
+                            • <b>r = 0:</b> No linear relationship.<br><br>
+                            <b>Important:</b> Correlation does not imply causation! Just because two variables are correlated doesn't mean that one causes the other.
+                            <div class="ai-example">
+                                <b>AI Application:</b> In feature selection, you might calculate a correlation matrix to find features that are highly correlated with each other. If two features are highly correlated (e.g., 'house_size_sqft' and 'number_of_bedrooms'), you might remove one to prevent multicollinearity issues in linear models.
+                            </div>
+                            <div class="w-full my-4"><canvas id="scatter-chart"></canvas></div>
+                        `
+                    }
+                ]
+            },
+            {
+                title: "🔮 Section 5: Inferential Statistics: From Samples to Populations",
+                description: "Using sample data to make educated guesses (inferences) about the entire population.",
+                items: [
+                    { 
+                        icon: "📜", 
+                        title: "Central Limit Theorem (CLT)", 
+                        description: "A cornerstone of statistics that describes the shape of sampling distributions.", 
+                        tags: ["Theory", "Inference"],
+                        content: `
+                            The CLT states that the sampling distribution of the sample mean will be approximately normal or bell-shaped, regardless of the population's original distribution, as long as the sample size is sufficiently large (usually n > 30).<br><br>
+                            <b>Why is this so important for AI?</b><br>
+                            It allows us to make inferences about population parameters (like the mean) using sample data, even if we don't know the shape of the population's distribution.
+                            <div class="ai-example">
+                                <b>AI Application:</b> When you run a model evaluation 50 times (e.g., with 50 different random seeds or data splits), the CLT allows you to assume that the <em>average accuracy</em> from these 50 runs is normally distributed. This lets you perform statistical tests or create confidence intervals for your model's performance.
+                            </div>
+                        `
+                    },
+                    { 
+                        icon: "🤔", 
+                        title: "Hypothesis Testing", 
+                        description: "A formal procedure for investigating our ideas about the world using statistics.", 
+                        tags: ["Inference", "Testing"],
+                        subItems: [
+                            { title: "The Core Idea", content: "We start with two competing hypotheses. The goal is to see if we have enough evidence in our sample data to reject the default assumption (the null hypothesis) in favor of an alternative idea.<div class='ai-example'><b>AI Application:</b> A classic example is A/B testing. We want to know if changing a button color from blue to green (the change) actually increases the user click-through rate.</div>" },
+                            { title: "The Hypotheses", content: "• <b>Null Hypothesis (H₀):</b> The default assumption, often stating there is no effect. <br>• <b>Alternative Hypothesis (H₁ or Hₐ):</b> The claim we are trying to find evidence for.<div class='ai-example'><b>AI Application (A/B Test):</b><br><b>H₀:</b> The click-through rate of the green button is less than or equal to the blue button's rate.<br><b>H₁:</b> The click-through rate of the green button is greater than the blue button's rate.</div>" },
+                            { title: "The P-Value", content: "The probability of observing our data (or something more extreme) if the null hypothesis were true. <br>• <b>Small p-value (typically ≤ 0.05):</b> The observed data is unlikely under the null hypothesis. We reject H₀.<br>• <b>Large p-value (> 0.05):</b> The observed data is reasonably likely under the null hypothesis. We fail to reject H₀.<div class='ai-example'><b>AI Application (A/B Test):</b> If our test yields a p-value of 0.02, we reject the null hypothesis. We conclude that the green button performs significantly better and roll it out to all users.</div>" }
+                        ]
+                    },
+                    { 
+                        icon: "🎯", 
+                        title: "Confidence Intervals", 
+                        description: "A range of values that likely contains an unknown population parameter.", 
+                        tags: ["Inference", "Estimation"],
+                        content: `
+                            Instead of just estimating a population parameter with a single value (a point estimate), a confidence interval gives us a range of plausible values.<br><br>
+                            <b>Interpretation:</b> A 95% confidence interval means that if we were to take many samples and construct a confidence interval from each one, about 95% of those intervals would contain the true population parameter.
+                            <div class="ai-example">
+                                <b>AI Application:</b> Instead of reporting "our model has an accuracy of 92%", it is much more informative to report "we are 95% confident that our model's true accuracy is between 90.5% and 93.5%". This <b>confidence interval</b> gives stakeholders a better sense of the model's reliability and the uncertainty in the performance estimate.
+                            </div>
+                        `
+                    }
+                ]
+            },
+            {
+                title: "🤖 Section 6: Modeling Relationships",
+                description: "Statistical concepts that are particularly relevant for building and interpreting AI models.",
+                items: [
+                    { 
+                        icon: "📈", 
+                        title: "Simple Linear Regression", 
+                        description: "Modeling the relationship between a dependent variable and an independent variable.", 
+                        tags: ["Modeling", "Prediction"],
+                        content: `
+                            The goal of linear regression is to find the best-fitting straight line through a set of data points on a scatter plot. This line can then be used to make predictions.<br><br>
+                            The equation for the line is:
+                            <div class="formula">Ŷ = β₀ + β₁X</div>
+                            Where:<br>
+                            • <b>Ŷ (Y-hat):</b> The predicted value of the dependent variable.<br>
+                            • <b>β₀ (Beta naught):</b> The y-intercept (the value of Y when X is 0).<br>
+                            • <b>β₁ (Beta one):</b> The slope (the change in Y for a one-unit change in X).<br>
+                            • <b>X:</b> The value of the independent variable.<br><br>
+                            The model 'learns' the optimal values for β₀ and β₁ by minimizing a loss function, typically the sum of squared errors (the vertical distances between the actual data points and the regression line).
+                            <div class="ai-example">
+                                <b>AI Application:</b> A classic example is predicting a house's price (Ŷ, the dependent variable) based on its square footage (X, the independent variable). The model would learn the base price (β₀) and how much each additional square foot adds to the price (β₁).
+                            </div>
+                        `
+                    }
+                ]
+            },
+            {
+                title: "💻 Section 7: Coding Homework & Resources",
+                description: "Apply your knowledge with these coding challenges and explore further learning materials.",
+                items: [
+                    {
+                        icon: "🎓",
+                        title: "External Learning Resources",
+                        description: "Use these excellent resources to master the practical side of statistics with Python.",
+                        tags: ["Resources", "Python"],
+                        content: `
+                            <ul class="list-disc list-inside space-y-2">
+                                <li><b>Learn Pandas:</b> <a href="https://www.w3schools.com/python/pandas/default.asp" target="_blank" class="text-indigo-600 hover:underline">W3Schools Pandas Tutorial</a></li>
+                                <li><b>Complete one of the following for statistics practice:</b>
+                                    <ul class="list-disc list-inside ml-6 mt-2 space-y-2">
+                                        <li><a href="https://realpython.com/python-statistics/" target="_blank" class="text-indigo-600 hover:underline">Real Python: Statistics with Python (Preferred)</a></li>
+                                        <li><a href="https://www.geeksforgeeks.org/python/statistics-with-python/" target="_blank" class="text-indigo-600 hover:underline">GeeksForGeeks: Statistics with Python</a></li>
+                                        <li><a href="https://www.codecademy.com/learn/learn-statistics-with-python" target="_blank" class="text-indigo-600 hover:underline">Codecademy: Learn Statistics with Python (Interactive)</a></li>
+                                    </ul>
+                                </li>
+                            </ul>
+                        `
+                    },
+                    {
+                        icon: "1️⃣",
+                        title: "Homework: Descriptive Statistics",
+                        description: "Given a pandas Series, calculate the mean, median, and standard deviation.",
+                        tags: ["Homework", "Pandas"],
+                        content: `
+                            <pre><code>import pandas as pd\n\n# Your data\nexam_scores = pd.Series([65, 72, 78, 85, 88, 92, 68, 80, 60, 95, 77, 89])\n\n# --- Your code here ---</code></pre>
+                            <div class="mt-4">
+                                <button class="show-answer-btn bg-gray-600 text-white px-3 py-1 rounded-md text-sm hover:bg-gray-700">Show Answer</button>
+                                <div class="answer-content hidden mt-2">
+                                    <pre><code># Calculate Mean\nmean_score = exam_scores.mean()\nprint(f"Mean: {mean_score:.2f}")\n\n# Calculate Median\nmedian_score = exam_scores.median()\nprint(f"Median: {median_score}")\n\n# Calculate Standard Deviation\nstd_dev = exam_scores.std()\nprint(f"Standard Deviation: {std_dev:.2f}")</code></pre>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        icon: "2️⃣",
+                        title: "Homework: Data Generation",
+                        description: "Create a pandas Series of 1000 random numbers drawn from a normal distribution.",
+                        tags: ["Homework", "Numpy"],
+                        content: `
+                            <p>Use a mean of 50 and a standard deviation of 10.</p>
+                            <pre><code>import pandas as pd\nimport numpy as np\n\n# --- Your code here ---</code></pre>
+                            <div class="mt-4">
+                                <button class="show-answer-btn bg-gray-600 text-white px-3 py-1 rounded-md text-sm hover:bg-gray-700">Show Answer</button>
+                                <div class="answer-content hidden mt-2">
+                                    <pre><code># Set parameters\nmean_val = 50\nstd_val = 10\nnum_samples = 1000\n\n# Generate data\nnormal_data = pd.Series(np.random.normal(loc=mean_val, scale=std_val, size=num_samples))\n\n# Print the first 5 values and the series description\nprint("First 5 samples:")\nprint(normal_data.head())\nprint("\\n--- Description ---")\nprint(normal_data.describe())</code></pre>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        icon: "3️⃣",
+                        title: "Homework: Outlier Detection",
+                        description: "From the Series created in Q2, find all the 'outliers'.",
+                        tags: ["Homework", "Pandas"],
+                        content: `
+                            <p>An outlier is often defined as any value that is more than 1.5 * IQR above the 75th percentile or 1.5 * IQR below the 25th percentile.</p>
+                            <pre><code># Assume 'normal_data' Series exists from the previous question\n\n# --- Your code here ---</code></pre>
+                            <div class="mt-4">
+                                <button class="show-answer-btn bg-gray-600 text-white px-3 py-1 rounded-md text-sm hover:bg-gray-700">Show Answer</button>
+                                <div class="answer-content hidden mt-2">
+                                    <pre><code># Calculate Q1, Q3, and IQR\nQ1 = normal_data.quantile(0.25)\nQ3 = normal_data.quantile(0.75)\nIQR = Q3 - Q1\n\n# Define outlier boundaries\nupper_bound = Q3 + 1.5 * IQR\nlower_bound = Q1 - 1.5 * IQR\n\n# Find outliers\noutliers = normal_data[(normal_data < lower_bound) | (normal_data > upper_bound)]\n\nprint(f"Number of outliers found: {len(outliers)}")\nprint("Outlier values:")\nprint(outliers)</code></pre>
+                                </div>
+                            </div>
+                        `
+                    }
+                ]
+            },
+            {
+                title: "📚 Section 8: Very Useful Resources",
+                description: "Highly recommended video resources for deepening your understanding of statistics.",
+                items: [
+                    {
+                        icon: "📺",
+                        title: "Brandon Foltz's Statistics Playlist",
+                        description: "An excellent, in-depth series of lectures covering statistics from the ground up.",
+                        tags: ["Video", "University Level"],
+                        content: `<p>This YouTube channel is a fantastic resource for clear, university-level statistics lectures.</p><a href="https://www.youtube.com/@BrandonFoltz/search?query=statistics" target="_blank" class="text-indigo-600 hover:underline">Explore Brandon Foltz's Statistics Videos</a>`
+                    },
+                    {
+                        icon: "💡",
+                        title: "StatQuest with Josh Starmer",
+                        description: "Breaks down complex statistics and machine learning topics into easy-to-understand concepts.",
+                        tags: ["Video", "Intuitive"],
+                        content: `<p>If you find a concept difficult, StatQuest likely has a video that makes it simple and intuitive. The main ideas of statistics are covered in this video.</p><a href="https://www.youtube.com/watch?v=xxpc-HPKN28" target="_blank" class="text-indigo-600 hover:underline">Watch: Statistics Fundamentals by StatQuest</a>`
+                    }
+                ]
+            },
+            {
+                title: "📖 Section 9: Glossary",
+                description: "Quick definitions for key statistical terms.",
+                items: [
+                    {
+                        icon: "🧠", 
+                        title: "Bayesian vs. Frequentist Statistics", 
+                        description: "Two different philosophical approaches to statistics and probability.", 
+                        tags: ["Theory", "Paradigm"],
+                        content: `
+                            <b>Frequentist (Classical):</b> Probability is seen as the long-run frequency of an event. Population parameters are fixed, unknown constants. All conclusions are based on the data from the current sample.<br><br>
+                            <b>Bayesian:</b> Probability is interpreted as a degree of belief about a statement. We can have probabilities about parameters. It allows us to update our prior beliefs with new evidence (data) to form a posterior belief. This is formalized in Bayes' Theorem:<br>
+                            <div class="formula">P(A|B) = [P(B|A) * P(A)] / P(B)</div>
+                            <div class="ai-example">
+                                <b>AI Application:</b> Bayesian optimization is a powerful technique for hyperparameter tuning. It builds a probability model of the objective function and uses it to select the most promising parameters to evaluate in the next step, making the tuning process more efficient than a random search.
+                            </div>
+                        `
+                    },
+                    {
+                        icon: "⚖️",
+                        title: "Null & Alternative Hypothesis",
+                        description: "The two competing claims used in hypothesis testing.",
+                        tags: ["Glossary", "Inference"],
+                        content: `<b>Null Hypothesis (H₀):</b> The default assumption, often stating there is no effect, no difference, or no relationship. It's the status quo that we seek evidence against.<br><br><b>Alternative Hypothesis (H₁ or Hₐ):</b> The claim we are trying to find evidence for. It contradicts the null hypothesis.`
+                    },
+                    {
+                        icon: "🅿️",
+                        title: "P-Value",
+                        description: "The probability of observing your data, or something more extreme, if the null hypothesis is true.",
+                        tags: ["Glossary", "Inference"],
+                        content: `A small p-value (typically ≤ 0.05) suggests that your observed data is unlikely under the null hypothesis, providing evidence to reject it in favor of the alternative hypothesis.`
+                    },
+                    {
+                        icon: "🎯",
+                        title: "Confidence Interval",
+                        description: "A range of plausible values for an unknown population parameter.",
+                        tags: ["Glossary", "Estimation"],
+                        content: `Instead of a single estimate, a confidence interval gives a range. A 95% confidence interval means that if we repeated the experiment many times, 95% of the calculated intervals would contain the true population parameter.`
+                    }
+                ]
+            }
+        ];
+
+
+        // --- Chart Generation ---
+        function renderScatterChart() {
+            // Scatter Plot
+            const scatterCtx = document.getElementById('scatter-chart')?.getContext('2d');
+            if (scatterCtx) {
+                new Chart(scatterCtx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Study Hours vs. Exam Score',
+                            data: [
+                                {x: 1, y: 65}, {x: 2, y: 70}, {x: 2.5, y: 72}, {x: 3, y: 78}, 
+                                {x: 4, y: 85}, {x: 4.5, y: 88}, {x: 5, y: 92}, {x: 1.5, y: 68},
+                                {x: 3.5, y: 80}, {x: 0.5, y: 60}
+                            ],
+                            backgroundColor: 'rgb(79, 70, 229)'
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                position: 'bottom',
+                                title: {
+                                    display: true,
+                                    text: 'Hours Studied'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Exam Score'
+                                }
+                            }
+                        },
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Example Scatter Plot (Positive Correlation)'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // --- Core Application Logic ---
+        const container = document.getElementById('nomenclature-container');
+
+        function createSubCard(subItem) {
+            let subSubItemsHtml = '';
+            if (subItem.subItems) {
+                 subSubItemsHtml = `<div class="space-y-3 mt-3">` + subItem.subItems.map(createSubCard).join('') + `</div>`;
+            }
+
+            let pythonCodeHtml = '';
+            if (subItem.pythonCode) {
+                pythonCodeHtml = `
+                    <div class="python-collapsible">
+                        <div class="python-header collapsible-header">
+                            <span>🐍 Python Code Example</span>
+                            <svg class="w-5 h-5 text-gray-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                        <div class="content-area">
+                            <div class="relative">
+                                <button class="copy-code-btn absolute top-2 right-2 bg-slate-600 text-white px-2 py-1 rounded-md text-xs hover:bg-slate-500 transition-colors">Copy</button>
+                                <pre><code>${subItem.pythonCode}</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="sub-card bg-slate-50 rounded-lg border border-gray-200/80 overflow-hidden">
+                    <div class="collapsible-header flex justify-between items-center p-4 cursor-pointer hover:bg-slate-100">
+                        <h4 class="font-semibold text-gray-800">${subItem.title}</h4>
+                        <svg class="w-5 h-5 text-gray-400 transition-transform flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="content-area">
+                        <div class="p-4 pt-2 text-sm text-gray-600 border-t border-gray-200">
+                            ${subItem.content || ''}
+                            ${pythonCodeHtml}
+                            ${subSubItemsHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createCard(item) {
+            const cardWrapper = document.createElement('div');
+            cardWrapper.className = 'card-container'; // Wrapper for search filtering
+
+            const tagColors = {
+                "Core Concept": "bg-blue-100 text-blue-800",
+                "Descriptive": "bg-indigo-100 text-indigo-800",
+                "Visualization": "bg-purple-100 text-purple-800",
+                "Inference": "bg-green-100 text-green-800",
+                "Theory": "bg-yellow-100 text-yellow-800",
+                "Relationship": "bg-pink-100 text-pink-800",
+                "Modeling": "bg-red-100 text-red-800",
+                "Homework": "bg-gray-200 text-gray-800",
+                "Resources": "bg-sky-100 text-sky-800",
+                "Glossary": "bg-rose-100 text-rose-800",
+                "Default": "bg-gray-100 text-gray-800"
+            };
+
+            let tagsHtml = (item.tags || []).map(tag => {
+                const colorClass = tagColors[tag] || tagColors["Default"];
+                return `<span class="inline-block px-2 py-1 text-xs font-medium rounded-full ${colorClass}">${tag}</span>`;
+            }).join(' ');
+
+            let subItemsHtml = '';
+            if (item.subItems) {
+                subItemsHtml = `<div class="space-y-3">` + item.subItems.map(createSubCard).join('') + `</div>`;
+            }
+            
+            let mainContentHtml = '';
+            if (item.content) {
+                 mainContentHtml = `<div class="pb-4">${item.content.replace(/<pre><code>/g, '<div class="relative"><button class="copy-code-btn absolute top-2 right-2 bg-slate-600 text-white px-2 py-1 rounded-md text-xs hover:bg-slate-500 transition-colors">Copy</button><pre><code>').replace(/<\/code><\/pre>/g, '</code></pre></div>')}</div>`;
+            }
+            
+            const hasExpandableContent = item.subItems || item.content;
+
+            cardWrapper.innerHTML = `
+                <div class="card bg-white p-5 rounded-xl border border-gray-200 shadow-sm transition-all">
+                    <div class="flex justify-between items-start">
+                         <div class="flex items-start space-x-4 flex-grow">
+                            <div class="text-3xl flex-shrink-0 w-8 text-center">${item.icon}</div>
+                            <div class="flex-grow collapsible-header ${hasExpandableContent ? 'cursor-pointer' : ''}">
+                                <h3 class="font-bold text-lg text-gray-900">${item.title}</h3>
+                                <p class="text-gray-500 text-sm">${item.description}</p>
+                                <div class="mt-3 flex flex-wrap gap-2">${tagsHtml}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2 flex-shrink-0 pl-4">
+                            <button class="teach-btn p-2 rounded-full hover:bg-gray-200" title="Open Whiteboard">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" viewBox="0 0 20 20" fill="currentColor">
+                                  <path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" />
+                                  <path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                            ${hasExpandableContent ? `<svg class="collapsible-header-icon w-5 h-5 text-gray-400 transition-transform cursor-pointer" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>` : '<div class="w-5 h-5"></div>'}
+                        </div>
+                    </div>
+                    ${hasExpandableContent ? `<div class="content-area pt-4 border-t border-gray-200 mt-4">${mainContentHtml}${subItemsHtml}</div>` : ''}
+                </div>
+            `;
+            return cardWrapper;
+        }
+
+        function renderContent() {
+            const mainContentContainer = document.getElementById('nomenclature-container');
+             while (mainContentContainer.children.length > 1) {
+                mainContentContainer.removeChild(mainContentContainer.lastChild);
+            }
+
+            statsNomenclatureData.forEach(section => {
+                const sectionEl = document.createElement('section');
+                if (section.title.includes("Homework")) {
+                    sectionEl.id = "homework-section";
+                }
+                
+                const header = document.createElement('div');
+                header.className = 'mb-6';
+                header.innerHTML = `
+                    <h2 class="text-3xl font-bold text-gray-900">${section.title}</h2>
+                    <p class="mt-1 text-lg text-gray-500">${section.description}</p>
+                `;
+                sectionEl.appendChild(header);
+
+                const listContainer = document.createElement('div');
+                listContainer.className = 'space-y-4';
+                
+                section.items.forEach(item => {
+                    const card = createCard(item);
+                    listContainer.appendChild(card);
+                });
+
+                sectionEl.appendChild(listContainer);
+                mainContentContainer.appendChild(sectionEl);
+            });
+            renderScatterChart();
+        }
+
+        function handleCardClicks(scope) {
+            scope.addEventListener('click', e => {
+                const header = e.target.closest('.collapsible-header');
+                if (!header) return;
+
+                // Stop propagation if the click is on a homework answer button to avoid double-toggling
+                if (e.target.closest('.show-answer-btn')) {
+                    return;
+                }
+
+                const card = header.closest('.card, .sub-card, .python-collapsible');
+                const content = card.querySelector(':scope > .content-area');
+                if (!content) return;
+
+                const icon = header.querySelector('svg');
+                
+                content.classList.toggle('open');
+                if (icon) {
+                    icon.classList.toggle('rotate-180');
+                }
+            });
+        }
+
+        function handleSearch() {
+            const searchBar = document.getElementById('search-bar');
+            searchBar.addEventListener('input', () => {
+                const searchTerm = searchBar.value.toLowerCase().trim();
+                const allCards = container.querySelectorAll('.card-container');
+                const quizSection = document.getElementById('quiz-section-container');
+
+                if(searchTerm) {
+                    quizSection.classList.add('hidden-by-search');
+                } else {
+                    quizSection.classList.remove('hidden-by-search');
+                }
+
+                allCards.forEach(card => {
+                    const cardText = card.textContent.toLowerCase();
+                    if (cardText.includes(searchTerm)) {
+                        card.classList.remove('hidden-by-search');
+                    } else {
+                        card.classList.add('hidden-by-search');
+                    }
+                });
+            });
+        }
+        
+        // --- Quiz Logic ---
+        let currentQuizQuestions = [];
+        let userAnswers = [];
+
+        function startQuiz() {
+            const count = document.getElementById('question-count').value;
+            const shuffled = [...quizQuestions].sort(() => 0.5 - Math.random());
+            currentQuizQuestions = shuffled.slice(0, count);
+            userAnswers = new Array(currentQuizQuestions.length).fill(null);
+
+            const questionsContainer = document.getElementById('quiz-questions');
+            questionsContainer.innerHTML = '';
+
+            currentQuizQuestions.forEach((q, index) => {
+                const optionsHtml = q.options.map(option => `
+                    <label class="block p-2 rounded-md hover:bg-gray-100 cursor-pointer">
+                        <input type="radio" name="question-${index}" value="${option}" class="mr-2">
+                        <span>${option}</span>
+                    </label>
+                `).join('');
+
+                const questionEl = document.createElement('div');
+                questionEl.className = 'p-4 border rounded-md bg-slate-50';
+                questionEl.innerHTML = `
+                    <p class="font-semibold mb-2">${index + 1}. ${q.question}</p>
+                    <div class="space-y-1">${optionsHtml}</div>
+                `;
+                questionsContainer.appendChild(questionEl);
+            });
+            
+            const submitBtn = document.createElement('button');
+            submitBtn.id = 'submit-quiz-btn';
+            submitBtn.textContent = 'Submit Quiz';
+            submitBtn.className = 'mt-6 bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700';
+            questionsContainer.appendChild(submitBtn);
+
+            document.getElementById('quiz-setup').classList.add('hidden');
+            questionsContainer.classList.remove('hidden');
+        }
+
+        function submitQuiz() {
+            let score = 0;
+            currentQuizQuestions.forEach((q, index) => {
+                const selectedOption = document.querySelector(`input[name="question-${index}"]:checked`);
+                userAnswers[index] = {
+                    question: q.question,
+                    selected: selectedOption ? selectedOption.value : "No answer",
+                    correctAnswer: q.answer,
+                    isCorrect: selectedOption ? selectedOption.value === q.answer : false
+                };
+                if (userAnswers[index].isCorrect) {
+                    score++;
+                }
+            });
+
+            const resultsContainer = document.getElementById('quiz-results');
+            resultsContainer.innerHTML = `
+                <h3 class="text-xl font-bold">Quiz Complete!</h3>
+                <p class="my-2 text-lg">You scored ${score} out of ${currentQuizQuestions.length}.</p>
+                <button id="review-answers-btn" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">Review Answers</button>
+                <button id="retake-quiz-btn" class="ml-4 bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700">Take Another Quiz</button>
+            `;
+
+            document.getElementById('quiz-questions').classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+        }
+        
+        function showReview() {
+            const reviewContent = document.getElementById('review-content');
+            reviewContent.innerHTML = '';
+            
+            userAnswers.forEach(answer => {
+                const el = document.createElement('div');
+                el.className = `p-4 rounded-md ${answer.isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`;
+                let answerHtml = `<p class="mt-1 text-green-700">Correct answer: ${answer.correctAnswer}</p>`;
+                if (!answer.isCorrect) {
+                    answerHtml = `<p class="mt-2 text-red-700">Your answer: ${answer.selected}</p>` + answerHtml;
+                }
+                el.innerHTML = `<p class="font-semibold">${answer.question}</p>${answerHtml}`;
+                reviewContent.appendChild(el);
+            });
+
+            document.getElementById('quiz-overlay').classList.remove('hidden');
+        }
+        
+        function resetQuiz() {
+            document.getElementById('quiz-results').classList.add('hidden');
+            document.getElementById('quiz-setup').classList.remove('hidden');
+            currentQuizQuestions = [];
+            userAnswers = [];
+        }
+
+        // --- Whiteboard Logic ---
+        const whiteboardOverlay = document.getElementById('whiteboard-overlay');
+        const canvas = document.getElementById('whiteboard-canvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            draw(e);
+        }
+        function stopDrawing() {
+            isDrawing = false;
+            ctx.beginPath();
+        }
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX || e.touches[0].clientX) - rect.left;
+            const y = (e.clientY || e.touches[0].clientY) - rect.top;
+
+            ctx.lineWidth = document.getElementById('brushSize').value;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = document.getElementById('colorPicker').value;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function openWhiteboard(item) {
+            document.getElementById('whiteboard-title').textContent = item.title;
+            const contentPanel = document.getElementById('whiteboard-content-panel');
+            const tempCard = createCard(item);
+            contentPanel.innerHTML = tempCard.innerHTML;
+            
+            const contentArea = contentPanel.querySelector('.content-area');
+            if(contentArea) contentArea.classList.add('open');
+            
+            whiteboardOverlay.classList.remove('hidden');
+            resizeCanvas();
+        }
+
+        // --- Homework & Code Copy Logic ---
+        function handleDynamicContent() {
+            container.addEventListener('click', function(e) {
+                // Handle Homework Answer Toggle
+                const answerBtn = e.target.closest('.show-answer-btn');
+                if (answerBtn) {
+                    const answerDiv = answerBtn.nextElementSibling;
+                    const isHidden = answerDiv.classList.contains('hidden');
+                    if (isHidden) {
+                        answerDiv.classList.remove('hidden');
+                        answerBtn.textContent = 'Hide Answer';
+                    } else {
+                        answerDiv.classList.add('hidden');
+                        answerBtn.textContent = 'Show Answer';
+                    }
+                }
+
+                // Handle Code Copying
+                const copyBtn = e.target.closest('.copy-code-btn');
+                if (copyBtn) {
+                    const pre = copyBtn.parentElement.querySelector('pre');
+                    const code = pre.innerText;
+                    
+                    const textArea = document.createElement('textarea');
+                    textArea.value = code;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(() => {
+                        copyBtn.textContent = 'Copy';
+                    }, 2000);
+                }
+            });
+        }
+
+
+        // This is the main execution block
+        window.addEventListener('load', () => {
+            const container = document.getElementById('nomenclature-container');
+            const whiteboardOverlay = document.getElementById('whiteboard-overlay');
+            renderContent();
+            handleCardClicks(document.body);
+            handleSearch();
+            handleDynamicContent();
+            
+            // Quiz Event Listeners
+            document.getElementById('start-quiz-btn').addEventListener('click', startQuiz);
+            document.getElementById('quiz-questions').addEventListener('click', e => { if (e.target.id === 'submit-quiz-btn') submitQuiz(); });
+            document.getElementById('quiz-results').addEventListener('click', e => {
+                if (e.target.id === 'review-answers-btn') showReview();
+                if (e.target.id === 'retake-quiz-btn') resetQuiz();
+            });
+            
+            // Overlay Close Listeners
+            document.querySelectorAll('.close-overlay-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    btn.closest('.overlay').classList.add('hidden');
+                });
+            });
+
+            // Whiteboard Event Listeners
+            document.getElementById('clearCanvas').addEventListener('click', () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            });
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('touchstart', startDrawing);
+            canvas.addEventListener('touchend', stopDrawing);
+            canvas.addEventListener('touchmove', draw);
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Teach Button Listener
+            container.addEventListener('click', e => {
+                const teachBtn = e.target.closest('.teach-btn');
+                if (!teachBtn) return;
+                
+                const cardContainer = teachBtn.closest('.card-container');
+                const title = cardContainer.querySelector('h3').textContent;
+                
+                let foundItem;
+                for (const section of statsNomenclatureData) {
+                    foundItem = section.items.find(item => item.title === title);
+                    if (foundItem) break;
+                }
+                
+                if (foundItem) {
+                    openWhiteboard(foundItem);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
